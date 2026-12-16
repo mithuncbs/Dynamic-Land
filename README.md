@@ -148,7 +148,7 @@ Planned improvements include:
 
 If you like Dynamic Land and want to support its development, consider visiting my GitHub profile.
 
-**Developer:** [Mithun Sharma](https://github.com/mithuncbs)
+**Developer:** [PRiME](https://github.com/mithuncbs)
 
 - ⭐ Star this repository.
 - 🐛 Report bugs through GitHub Issues.
