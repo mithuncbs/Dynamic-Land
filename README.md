@@ -7,7 +7,7 @@ Dynamic Land is a Windows desktop customization application designed to make you
 Inspired by modern desktop experiences, Dynamic Land combines a Dynamic Island-style interface, glassmorphism, media controls, a customizable taskbar and useful desktop interactions into one application.
 
 <p align="center">
-  **Developed by [PRiME](https://github.com/mithuncbs)**
+  **Developed by [Mithun Sharma](https://github.com/mithuncbs)**
 </p>
 
 ---
