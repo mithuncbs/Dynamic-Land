@@ -368,6 +368,85 @@ When trying things in the running app on somebody's PC:
   Use `[NullString]::Value`.
 - `Remove-Item -DeleteKey` works only with a literal `Cert:\` path, not through
   the pipeline.
+- **The closed island's clock after closing** (`TIMER_REST` in `app.rs`): the
+  closed content is drawn once the open content has faded out (about 110 ms),
+  not when the shrink spring settles (`WM_APP_ANIM_DONE`, about half a second
+  later). The bars and the cover's halo still wait for the settle: they are
+  placed from the island's corner, which is moving until then.
+- **Music animations** (`render/island.rs`, `set_bars`, `set_pulse`): the bars
+  and the halo behind the cover are compositor animations, so the app does
+  nothing per frame. They stand still when `[music] calm` is on or Windows'
+  "Animation effects" is off. Paused or stopped music has no `Live`, so both
+  go away with it. Lyrics and the seek wave are drawn by the panel at
+  `FRAME_MS` (16 ms) while the panel is open and playing.
+- **Text size** (`[general] text_scale`, 85 to 130): one value in `ui/painter.rs`,
+  set when the config is applied, used by `text`, `text_width` and `lines`.
+  Boxes keep their size; long text is cut with "…" sooner.
+- **Island glow** (`[music] glow`, `glow_strength`, `glow_speed`;
+  `set_glow` in `render/island.rs`): a gradient sprite under the content, its
+  bands slid by a compositor offset animation and/or its opacity breathed.
+  Placed with the bars, after the shrink settles, from the island's corner.
+- **Notification popups queue**: a `Notification` popup can wait (`can_wait`),
+  so one that comes while the island is open or hidden is shown later, and a
+  burst shows one after another (at most 6 wait) instead of the last one
+  replacing the rest. The same notification twice still shows once.
+- **Clean RAM** (`taskmgr/ram.rs`): documented calls only (`EmptyWorkingSet`
+  on each program), on its own thread; the program in front and Dynamic Land
+  are left alone. The kernel's standby list is not touched: that needs
+  undocumented calls and administrator rights.
+- **Desktop widgets** (`src/deskwidgets`, `[desktop]`): each is a window of
+  its own (clock, date, memory), drawn like the taskbar's tips, kept at the
+  bottom of the z-order, dragged by the whole card (`HTCAPTION`). A once-a-second
+  timer (`TIMER_DESK`) redraws only what changed; a move is saved to
+  `desktop.positions` after the button is up. Off until chosen.
+- **Notifications and the set-up button**: reading Windows' notifications
+  needs a build with `--features identity` and the package made by
+  `scripts/make-package.ps1`. Without it the tab says so and shows no button.
+- **The slim line and fullscreen** (`presence.rs`, `[island] fullscreen_line`):
+  a fullscreen app shows the thin line (hover opens it) instead of hiding the
+  island, unless `fullscreen_line` is off. The notch's shoulders fade in and
+  out with the body's spring (`Shoulders::set_size(.., fade_ms)`): they used
+  to pop, which made going to the line look broken.
+- **The closed clock's width** (`layout::fit_idle`, `set_idle_fit`): measured
+  when the clock is drawn, in steps of 4 DIP, never wider than 148 DIP; a new
+  width places the island again (animated) and draws once more.
+- **Dock buttons** (`taskbar/layout.rs`, `bar.rs`): Task View follows search
+  (Win+Tab) and the touch keyboard sits before the speaker (TabTip, or the
+  on-screen keyboard without it); both are `[taskbar]` toggles. The date and
+  time open the notch's notifications (`AppEvent::OpenNotifications`), the
+  sliders the dock's own quick settings, the battery (and speaker) what
+  `battery` says (Windows' quick settings by default). The RAM clean button
+  lives in the Task Manager tab only.
+- **Several screens**: `apps = "screen"` (the default) shows each dock only
+  its own screen's apps; `Host::screens` is filled by `refresh_screens`
+  (`TIMER_SCREENS`, once a second, as a dragged window sends no message).
+  Start and Search open on the main screen whichever dock was clicked
+  (Windows' hidden bar is there), so only the main dock has those two buttons
+  (`Host::scene`); the other docks have the apps, Task View, the tray and the clock.
+- **The music card's wave** (`[music] wave`, `music/level.rs`): two waves fill
+  the bottom of the open card and swell with the speakers' peak level
+  (`controls::audio::Meter`, `IAudioMeterInformation`, one read per frame). The
+  level scales itself to the loudest sound heard lately, so it moves at any
+  volume. It follows what the speakers play, not only the followed player.
+  The waves' phases come from `drift`, whole turns of a sine reduced: scaling
+  `wave_phase` (which restarts every `WAVE_PERIOD_MS`) made them snap each time.
+- **Quick button**: the dock's sliders icon opens the notch's Quick Controls
+  (`AppEvent::OpenControls`).
+- **The dock's own theme** (`[taskbar] theme`, `Config::taskbar_theme`): a
+  name from `themes`; empty (or unknown) follows the island's. Settings →
+  Taskbar has the same cards as Appearance (`Control::BarThemes`), the first
+  one being "Same as the island". Only the dock uses it (`taskbar/mod.rs`).
+- **Desktop widget text sizes** (`[desktop] clock_size`, `date_size`): the big
+  text and the second line scale on their own; the widget's window is sized
+  from both (`deskwidgets::size_dip`) and made again when either changes.
+- **Wallpapers page** (`settings/wallpapers.rs`, Settings → Wallpapers): one
+  card per display with a preview, "Choose picture…" (Windows' file dialog) and
+  "Use on all displays". It uses `IDesktopWallpaper` through `wallpaper::desk`
+  (`displays`, `set_one`); Windows keeps each display's picture itself, so
+  nothing is stored in the config. The dialog and the changes run on a thread
+  (`run`); the window's `TIMER_WALL` redraws until it is done, and previews are
+  made as bitmaps on the window's thread (`sync_bitmaps`). The sidebar has one
+  line per page, so `START_H` grows with them (the Support link must still fit).
 - **Windows answers late in Quick Controls.** It says yes to a radio before it
   has switched it, needs seconds for the Bluetooth list right after, and lets the
   first Wi-Fi list wait until the user answered its question about location. So
